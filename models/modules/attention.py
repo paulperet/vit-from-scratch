@@ -25,18 +25,18 @@ class Attention(nn.Module):
 
 # Multi-Head Head (Bidirectional) Attention
 class MultiHeadAttention(nn.Module):
-    def __init__(self, d_model, d_q, d_k, d_v, n_heads):
+    def __init__(self, d_model, n_heads):
         super().__init__()
 
         self.d_model = d_model # Embedding size (single token)
-        self.d_q = d_q
-        self.d_k = d_k
-        self.d_v = d_v
+        self.d_q = int(d_model / n_heads)
+        self.d_k = int(d_model / n_heads)
+        self.d_v = int(d_model / n_heads)
         self.n_heads = n_heads
 
-        self.w_queries = nn.Parameter(torch.randn(n_heads, d_model, d_q))
-        self.w_keys = nn.Parameter(torch.randn(n_heads, d_model, d_k))
-        self.w_values = nn.Parameter(torch.randn(n_heads, d_model, d_v))
+        self.w_queries = nn.Parameter(torch.randn(n_heads, d_model, self.d_q))
+        self.w_keys = nn.Parameter(torch.randn(n_heads, d_model, self.d_k))
+        self.w_values = nn.Parameter(torch.randn(n_heads, d_model, self.d_v))
 
     def forward(self, inputs):
 
@@ -67,7 +67,7 @@ if __name__ == "__main__":
     print(f"Attention: {sum(p.numel() for p in attention.parameters() if p.requires_grad) / 1000000}M")
     print(attention(inputs).shape)
 
-    multi_head_attention = MultiHeadAttention(768, 96, 96, 96, 8)
+    multi_head_attention = MultiHeadAttention(768, 8)
 
     print(f"Multi-Head Attention: {sum(p.numel() for p in multi_head_attention.parameters() if p.requires_grad) / 1000000}M")
     print(multi_head_attention(inputs).shape)
