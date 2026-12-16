@@ -23,10 +23,37 @@ class Attention(nn.Module):
 
         return nn.functional.softmax((queries @ keys.transpose(1, -1)) / math.sqrt(self.d_k), dim=-1) @ values
 
+# Multi-Head Head (Bidirectional) Attention
+class MultiHeadAttention(nn.Module):
+    def __init__(self, d_model, d_q, d_k, d_v, n_heads):
+        super().__init__()
+
+        self.d_model = d_model # Embedding size (single token)
+        self.d_q = d_q
+        self.d_k = d_k
+        self.d_v = d_v
+        self.n_heads = n_heads
+
+        self.w_queries = nn.Parameter(torch.randn(n_heads, d_model, d_q))
+        self.w_keys = nn.Parameter(torch.randn(n_heads, d_model, d_k))
+        self.w_values = nn.Parameter(torch.randn(n_heads, d_model, d_v))
+
+    def forward(self, inputs):
+
+        # (B, T, d_model) -> (B, n_heads, T, d_model)
+        inputs = inputs.unsqueeze(1)
+
+        # (B, n_heads, T, d_model) x (B, T, d_model, d_q) - > (B, n_heads, T, d_q)
+        queries = torch.matmul(inputs, self.w_queries.unsqueeze(0))
+        keys = torch.matmul(inputs, self.w_keys.unsqueeze(0))
+        values = torch.matmul(inputs, self.w_values.unsqueeze(0))
+
+        # (B, n_heads, T, d_q) - concat -> (B, T, d_model)
+        return (nn.functional.softmax((queries @ keys.transpose(-2, -1)) / math.sqrt(self.d_k), dim=-1) @ values).transpose(1, 2).reshape(inputs.shape[0], inputs.shape[1], self.d_model)
 
 if __name__ == "__main__":
 
-    attention = Attention(768, 1, 1, 1)
+    attention = Attention(768, 768, 768, 768)
 
     # Image conversion: H x W x C -> N x (P^2 x C)
     # Reshape 256x256x3 to 256 x (16^2 x 3) where 256 is the seq length and 768 the embedding dim
@@ -34,3 +61,7 @@ if __name__ == "__main__":
     inputs = torch.randn(1, 256, 768)
 
     print(attention(inputs).shape)
+
+    multi_head_attention = MultiHeadAttention(768, 96, 96, 96, 8)
+
+    print(multi_head_attention(inputs).shape)
