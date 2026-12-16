@@ -12,9 +12,9 @@ class Attention(nn.Module):
         self.d_k = d_k
         self.d_v = d_v
 
-        self.w_queries = nn.Linear(self.d_model, self.d_model)
-        self.w_keys = nn.Linear(self.d_model, self.d_model)
-        self.w_values = nn.Linear(self.d_model, self.d_model)
+        self.w_queries = nn.Linear(self.d_model, self.d_model, bias=False)
+        self.w_keys = nn.Linear(self.d_model, self.d_model, bias=False)
+        self.w_values = nn.Linear(self.d_model, self.d_model, bias=False)
 
     def forward(self, inputs):
         queries = self.w_queries(inputs)
@@ -40,6 +40,9 @@ class MultiHeadAttention(nn.Module):
 
     def forward(self, inputs):
 
+        batch_size = inputs.shape[0]
+        sequence_length = inputs.shape[1]
+
         # (B, T, d_model) -> (B, n_heads, T, d_model)
         inputs = inputs.unsqueeze(1)
 
@@ -49,7 +52,8 @@ class MultiHeadAttention(nn.Module):
         values = torch.matmul(inputs, self.w_values.unsqueeze(0))
 
         # (B, n_heads, T, d_q) - concat -> (B, T, d_model)
-        return (nn.functional.softmax((queries @ keys.transpose(-2, -1)) / math.sqrt(self.d_k), dim=-1) @ values).transpose(1, 2).reshape(inputs.shape[0], inputs.shape[1], self.d_model)
+        attention = nn.functional.softmax((queries @ keys.transpose(-2, -1)) / math.sqrt(self.d_k), dim=-1) @ values
+        return attention.transpose(1, 2).reshape(batch_size, sequence_length, self.d_model)
 
 if __name__ == "__main__":
 
@@ -60,8 +64,10 @@ if __name__ == "__main__":
     # Add batch dim 1: 1 x 256 x 768
     inputs = torch.randn(1, 256, 768)
 
+    print(f"Attention: {sum(p.numel() for p in attention.parameters() if p.requires_grad) / 1000000}M")
     print(attention(inputs).shape)
 
     multi_head_attention = MultiHeadAttention(768, 96, 96, 96, 8)
 
+    print(f"Multi-Head Attention: {sum(p.numel() for p in multi_head_attention.parameters() if p.requires_grad) / 1000000}M")
     print(multi_head_attention(inputs).shape)
