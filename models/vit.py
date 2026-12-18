@@ -11,15 +11,31 @@ class ViT(nn.Module):
         # Embedding dim: original single image patch flatten size -> embedding size we want
         self.linear_projection = nn.Linear(patch_size, d_model)
 
+        # Learnable positional embeddings
+        self.positional_embeddings = nn.Parameter(data=torch.randn(256, d_model))
+
+        # Class embedding
+        self.class_embedding = nn.Parameter(data=torch.randn(d_model))
+
         self.transformer_blocks = nn.ModuleList(
             TransformerBlock(d_model, n_heads, mlp_size) for layer in range(n_layers)
         )
 
     def forward(self, inputs):
+        # Linear projection from patch to desired embedding dim
         x = self.linear_projection(inputs)
+
+        # Adding learnable positional embeddings
+        x += self.positional_embeddings[:x.shape[0], :]
+
+        # Prepend the class embedding to the sequence of patches
+        y = torch.cat((self.class_embedding.repeat(x.shape[0], 1, 1), x), dim=1)
+
+        # print(torch.equal(y[0,0], self.class_embedding), torch.equal(y[0,1:], x[0,0:]))
+
         for layer in range(len(self.transformer_blocks)):
-            x = self.transformer_blocks[layer](x)
-        return x
+            y = self.transformer_blocks[layer](y)
+        return y
 
 if __name__ == "__main__":
 
