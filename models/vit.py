@@ -42,6 +42,18 @@ class ViT(nn.Module):
 
         return self.prediction_head(y[0, 0])
 
+    @classmethod
+    def base(cls):
+        return cls(patch_size=768, d_model=768, n_heads=12, n_layers=12, mlp_size=3072, n_classes=1000)
+
+    @classmethod
+    def large(cls):
+        return cls(patch_size=768, d_model=1024, n_heads=16, n_layers=24, mlp_size=4096, n_classes=1000)
+    
+    @classmethod
+    def huge(cls):
+        return cls(patch_size=768, d_model=1280, n_heads=16, n_layers=32, mlp_size=5120, n_classes=1000)
+
 if __name__ == "__main__":
 
     # Image conversion: H x W x C -> N x (P^2 x C)
@@ -50,19 +62,19 @@ if __name__ == "__main__":
     inputs = torch.randn(1, 256, 768)
 
     # ViT Base
-    vit_base = ViT(patch_size=768, d_model=768, n_heads=12, n_layers=12, mlp_size=3072, n_classes=1000)
+    vit_base = ViT.base()
 
     print(f"ViT Base: {sum(p.numel() for p in vit_base.parameters() if p.requires_grad) / 1000000}M")
     print(vit_base(inputs).shape)
 
     # ViT Large
-    vit_large = ViT(patch_size=768, d_model=1024, n_heads=16, n_layers=24, mlp_size=4096, n_classes=1000)
+    vit_large = ViT.large()
 
     print(f"ViT Large: {sum(p.numel() for p in vit_large.parameters() if p.requires_grad) / 1000000}M")
     print(vit_large(inputs).shape)
 
     # ViT Base
-    vit_huge = ViT(patch_size=768, d_model=1280, n_heads=16, n_layers=32, mlp_size=5120, n_classes=1000)
+    vit_huge = ViT.huge()
 
     print(f"ViT Huge: {sum(p.numel() for p in vit_huge.parameters() if p.requires_grad) / 1000000}M")
     print(vit_huge(inputs).shape)
