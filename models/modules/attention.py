@@ -38,6 +38,8 @@ class MultiHeadAttention(nn.Module):
         self.w_keys = nn.Parameter(torch.randn(n_heads, d_model, self.d_k))
         self.w_values = nn.Parameter(torch.randn(n_heads, d_model, self.d_v))
 
+        self.w_o = nn.Parameter(torch.randn(n_heads*self.d_k, d_model))
+
     def forward(self, inputs):
 
         batch_size = inputs.shape[0]
@@ -53,7 +55,8 @@ class MultiHeadAttention(nn.Module):
 
         # (B, n_heads, T, d_q) - concat -> (B, T, d_model)
         attention = nn.functional.softmax((queries @ keys.transpose(-2, -1)) / math.sqrt(self.d_k), dim=-1) @ values
-        return attention.transpose(1, 2).reshape(batch_size, sequence_length, self.d_model)
+        concat = attention.transpose(1, 2).reshape(batch_size, sequence_length, self.d_model)
+        return concat @ self.w_o
 
 if __name__ == "__main__":
 
