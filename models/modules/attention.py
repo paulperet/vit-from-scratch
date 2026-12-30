@@ -43,10 +43,10 @@ class MultiHeadAttention(nn.Module):
         batch_size = inputs.shape[0]
         sequence_length = inputs.shape[1]
 
-        # (B, T, d_model) -> (B, n_heads, T, d_model)
+        # (B, T, d_model) -> (B, 1, T, d_model)
         inputs = inputs.unsqueeze(1)
 
-        # (B, n_heads, T, d_model) x (B, T, d_model, d_q) - > (B, n_heads, T, d_q)
+        # (B, 1 (n_heads dim broadcast), T, d_model) x (1 (batch dim broadcast), n_heads, d_model, d_q) - > (B, n_heads, T, d_q)
         queries = torch.matmul(inputs, self.w_queries.unsqueeze(0))
         keys = torch.matmul(inputs, self.w_keys.unsqueeze(0))
         values = torch.matmul(inputs, self.w_values.unsqueeze(0))
