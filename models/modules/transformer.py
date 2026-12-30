@@ -9,8 +9,12 @@ class TransformerBlock(nn.Module):
         super().__init__()
 
         # Apply normalization along the embedding dim
-        self.layer_norm = nn.LayerNorm(normalized_shape=(d_model))
+        self.layer_norm1 = nn.LayerNorm(d_model)
+
         self.attention = MultiHeadAttention(d_model, n_heads)
+
+        self.layer_norm2 = nn.LayerNorm(d_model)
+
         self.mlp = nn.Sequential(
             nn.Linear(d_model, mlp_size),
             nn.GELU(),
@@ -20,13 +24,13 @@ class TransformerBlock(nn.Module):
 
     def forward(self, inputs):
 
-        x = self.layer_norm(inputs)
+        x = self.layer_norm1(inputs)
         x = self.attention(x)
 
         # Residual connection
         x += inputs
 
-        y = self.layer_norm(x)
+        y = self.layer_norm2(x)
         y = self.mlp(y)
 
         # Residual connection 2

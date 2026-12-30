@@ -5,7 +5,7 @@ import torch.nn as nn
 from models.modules.transformer import TransformerBlock
 
 class ViT(nn.Module):
-    def __init__(self, patch_size, d_model, n_heads, n_layers, mlp_size):
+    def __init__(self, patch_size, d_model, n_heads, n_layers, mlp_size, n_classes):
         super().__init__()
 
         # Embedding dim: original single image patch flatten size -> embedding size we want
@@ -17,9 +17,13 @@ class ViT(nn.Module):
         # Class embedding
         self.class_embedding = nn.Parameter(data=torch.randn(d_model))
 
+        # Transformer blocks
         self.transformer_blocks = nn.ModuleList(
             TransformerBlock(d_model, n_heads, mlp_size) for layer in range(n_layers)
         )
+
+        # Prediction Head
+        self.prediction_head = nn.Linear(d_model, n_classes)
 
     def forward(self, inputs):
         # Linear projection from patch to desired embedding dim
@@ -35,11 +39,13 @@ class ViT(nn.Module):
 
         for layer in range(len(self.transformer_blocks)):
             y = self.transformer_blocks[layer](y)
-        return y
+
+        return self.prediction_head(y[0, 0])
 
 if __name__ == "__main__":
 
-    vit = ViT(patch_size=768, d_model=768, n_heads=12, n_layers=12, mlp_size=3072)
+    vit = ViT(patch_size=768, d_model=768, n_heads=12, n_layers=12, mlp_size=3072, n_classes=1000)
+    print(vit)
 
     # Image conversion: H x W x C -> N x (P^2 x C)
     # Reshape 256x256x3 to 256 x (16^2 x 3) where 256 is the seq length and 768 the embedding dim
