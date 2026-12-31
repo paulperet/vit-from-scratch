@@ -5,7 +5,7 @@ import torch
 
 def preprocess(data):
     images = torch.stack([image_to_patches_sequential(image, res_patch=16) for image in data["image"]])
-    labels = torch.tensor(data["label"])
+    labels = data["label"]
 
     return images, labels
 
