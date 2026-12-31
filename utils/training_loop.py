@@ -73,7 +73,6 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
 
         for data in training_loader:
             images, labels = preprocess(data)
-            print(images.shape, labels.shape)
 
             images = images.to(device)
             labels = labels.to(device)
