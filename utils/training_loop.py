@@ -78,8 +78,6 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
             images = images.to(device)
             labels = labels.to(device)
 
-            batch_size_ = images.shape[0]
-
             # Zero gradients
             optimizer.zero_grad()
 
@@ -109,7 +107,6 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
                 labels = labels.to(device)
 
                 outputs = model(images)
-                print(outputs.shape, labels.shape)
                 loss = loss_fn(outputs, labels)
                 running_val += loss.item()
 
