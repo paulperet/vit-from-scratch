@@ -11,7 +11,7 @@ class ViT(nn.Module):
         # Embedding dim: original single image patch flatten size -> embedding size we want
         self.linear_projection = nn.Linear(patch_size, d_model)
 
-        # Learnable positional embeddings
+        # Learnable positional embeddings (fixed number of tokens for 256x256 images)
         self.positional_embeddings = nn.Parameter(data=torch.randn(256, d_model))
 
         # Class embedding
@@ -30,7 +30,7 @@ class ViT(nn.Module):
         x = self.linear_projection(inputs)
 
         # Adding learnable positional embeddings
-        x += self.positional_embeddings[:x.shape[0], :]
+        x += self.positional_embeddings.unsqueeze(0)
 
         # Prepend the class embedding to the sequence of patches
         y = torch.cat((self.class_embedding.repeat(x.shape[0], 1, 1), x), dim=1)
@@ -40,7 +40,7 @@ class ViT(nn.Module):
         for layer in range(len(self.transformer_blocks)):
             y = self.transformer_blocks[layer](y)
 
-        return self.prediction_head(y[0, 0])
+        return self.prediction_head(y[:, 0])
 
     @classmethod
     def base(cls):
@@ -59,7 +59,7 @@ if __name__ == "__main__":
     # Image conversion: H x W x C -> N x (P^2 x C)
     # Reshape 256x256x3 to 256 x (16^2 x 3) where 256 is the seq length and 768 the embedding dim
     # Add batch dim 1: 1 x 256 x 768
-    inputs = torch.randn(1, 256, 768)
+    inputs = torch.randn(4, 256, 768)
 
     # ViT Base
     vit_base = ViT.base()

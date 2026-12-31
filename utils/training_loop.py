@@ -9,14 +9,15 @@ from datasets import load_dataset
 from tqdm import tqdm
 
 from models.vit import ViT
+from utils.preprocessing import preprocess
 from utils.transforms import transform
 
-def train(model, batch_size, epochs, output_file='model.pth', num_workers=0, dataset_path=None):
+def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-256x256", output_file='model.pth', num_workers=0):
 
     print("Loading dataset")
-    # ImageNet Dataset
-    train_set = load_dataset("ILSVRC/imagenet-1k", split="train").with_transform(transform)
-    val_set = load_dataset("ILSVRC/imagenet-1k", split="validation").with_transform(transform)
+    # Full ImageNet Dataset 256x256
+    train_set = load_dataset(dataset_name, split="train").with_transform(transform)
+    val_set = load_dataset(dataset_name, split="validation").with_transform(transform)
 
     print(f"Dataset size: {len(train_set) + len(val_set)}, Train: {len(train_set)}, Val: {len(val_set)}, Number of workers: {num_workers}")
 
@@ -71,7 +72,8 @@ def train(model, batch_size, epochs, output_file='model.pth', num_workers=0, dat
         model.train()
 
         for data in training_loader:
-            images, labels = data
+            images, labels = preprocess(data)
+            print(images.shape, labels.shape)
 
             images = images.to(device)
             labels = labels.to(device)
@@ -101,14 +103,13 @@ def train(model, batch_size, epochs, output_file='model.pth', num_workers=0, dat
 
         with torch.no_grad():
             for data in validation_loader:
-                images, labels = data
+                images, labels = preprocess(data)
 
                 images = images.to(device)
                 labels = labels.to(device)
 
-                batch_size_ = images.shape[0]
-
                 outputs = model(images)
+                print(outputs.shape, labels.shape)
                 loss = loss_fn(outputs, labels)
                 running_val += loss.item()
 
@@ -125,3 +126,6 @@ def train(model, batch_size, epochs, output_file='model.pth', num_workers=0, dat
             max_val_loss = running_val
 
     writer.flush()
+
+if __name__ == "__main__":
+    train(model='base', batch_size=32, epochs=1)
