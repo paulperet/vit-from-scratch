@@ -120,10 +120,10 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
 
             # Step scheduler
             scheduler.step()
-            if debug:
-                print(scheduler.get_last_lr())
+            writer.add_scalar("LR", scheduler.get_last_lr(), i+epoch)
 
             if debug:
+                print(scheduler.get_last_lr())
                 print(f"Batch loss: {loss.item()}, Time: {time.time() - start_batch_time}")
 
             running_loss += loss.item()
