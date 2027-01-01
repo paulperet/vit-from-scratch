@@ -120,7 +120,6 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
 
             # Step scheduler
             scheduler.step()
-            writer.add_scalar("LR", scheduler.get_last_lr()[-1], i+epoch)
             writer.flush()
 
             if debug:
@@ -128,6 +127,10 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
                 print(f"Batch loss: {loss.item()}, Time: {time.time() - start_batch_time}")
 
             running_loss += loss.item()
+
+            # Metrics
+            writer.add_scalar("Loss/train", running_loss / i, i+epoch)
+            writer.add_scalar("LR", scheduler.get_last_lr()[-1], i+epoch)
 
         # Validation loss
         running_val = 0.0
