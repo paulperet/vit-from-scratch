@@ -129,7 +129,7 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
             running_loss += loss.item()
 
             # Metrics
-            writer.add_scalar("Loss/train", running_loss / i+1, i+epoch)
+            writer.add_scalar("Loss/train", running_loss / (i+1), i+epoch)
             writer.add_scalar("LR", scheduler.get_last_lr()[-1], i+epoch)
 
         # Validation loss
