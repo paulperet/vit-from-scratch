@@ -34,14 +34,25 @@ class MultiHeadAttention(nn.Module):
         self.d_v = int(d_model / n_heads)
         self.n_heads = n_heads
 
-        self.w_queries = nn.Parameter(torch.randn(n_heads, d_model, self.d_q) * 0.01)
-        self.w_queries_bias = nn.Parameter(torch.randn(n_heads, self.d_q) * 0.01)
-        self.w_keys = nn.Parameter(torch.randn(n_heads, d_model, self.d_k) * 0.01)
-        self.w_keys_bias = nn.Parameter(torch.randn(n_heads, self.d_k) * 0.01)
-        self.w_values = nn.Parameter(torch.randn(n_heads, d_model, self.d_v) * 0.01)
-        self.w_values_bias = nn.Parameter(torch.randn(n_heads, self.d_v) * 0.01)
+        self.w_queries = nn.Parameter(torch.empty(n_heads, d_model, self.d_q))
+        self.w_queries_bias = nn.Parameter(torch.empty(n_heads, self.d_q))
+        self._init_weights(self.w_queries, self.w_queries_bias)
+
+        self.w_keys = nn.Parameter(torch.empty(n_heads, d_model, self.d_k))
+        self.w_keys_bias = nn.Parameter(torch.empty(n_heads, self.d_k))
+        self._init_weights(self.w_keys, self.w_keys_bias)
+
+        self.w_values = nn.Parameter(torch.empty(n_heads, d_model, self.d_v))
+        self.w_values_bias = nn.Parameter(torch.empty(n_heads, self.d_v))
+        self._init_weights(self.w_values, self.w_values_bias)
 
         self.w_o = nn.Linear(n_heads*self.d_k, d_model)
+
+    def _init_weights(self, weights, biases):
+        torch.nn.init.kaiming_uniform_(weights, a=math.sqrt(5))
+        fan_in, _ = torch.nn.init._calculate_fan_in_and_fan_out(weights)
+        bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0
+        torch.nn.init.uniform_(biases, -bound, bound)
 
     def forward(self, inputs):
 

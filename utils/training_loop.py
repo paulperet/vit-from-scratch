@@ -14,7 +14,7 @@ from utils.transforms import transform
 
 import time
 
-def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-256x256", output_file='model.pth', num_workers=0, debug=False):
+def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-256x256", output_file='model.pth', num_workers=0, debug=False, accumulation=1):
 
     print("Loading dataset")
     # Full ImageNet Dataset 256x256
@@ -59,6 +59,24 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, betas=(0.9, 0.999), weight_decay=0.1)
     scaler = torch.amp.GradScaler(device=device)
 
+    # Scheduler
+    # Essential for transformer training stability, warmup for one epoch then cosine annealing
+    scheduler = torch.optim.lr_scheduler.SequentialLR(
+        optimizer,
+        schedulers=[
+            torch.optim.lr_scheduler.LinearLR(
+                optimizer,
+                start_factor=0.001,
+                total_iters=len(training_loader)
+            ),
+            torch.optim.lr_scheduler.CosineAnnealingLR(
+                optimizer,
+                T_max=len(training_loader) * (epochs - 1)
+            )
+        ],
+        milestones=[len(training_loader)]
+    )
+
     # Progress Bar
     progress_bar = tqdm(total=epochs)
 
@@ -76,7 +94,7 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
 
         model.train()
 
-        for data in training_loader:
+        for i, data in enumerate(training_loader):
             if debug:
                 start_batch_time = time.time()
             
@@ -99,6 +117,11 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
             # Update the model
             scaler.step(optimizer)
             scaler.update()
+
+            # Step scheduler
+            scheduler.step()
+            if debug:
+                print(scheduler.get_last_lr())
 
             if debug:
                 print(f"Batch loss: {loss.item()}, Time: {time.time() - start_batch_time}")

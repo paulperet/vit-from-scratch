@@ -12,8 +12,7 @@ class ViT(nn.Module):
         self.linear_projection = nn.Linear(patch_size, d_model)
 
         # Learnable positional embeddings (fixed number of tokens for 256x256 images)
-        self.positional_embeddings = nn.Parameter(data=torch.randn(256, d_model) * 0.01)
-
+        self.positional_embeddings = nn.Parameter(data=torch.nn.init.kaiming_uniform_(torch.empty(256, d_model), a=math.sqrt(5)))
         # Class embedding
         self.class_embedding = nn.Parameter(data=torch.randn(d_model) * 0.01)
 
