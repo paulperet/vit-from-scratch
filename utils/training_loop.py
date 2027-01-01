@@ -12,7 +12,9 @@ from models.vit import ViT
 from utils.preprocessing import preprocess
 from utils.transforms import transform
 
-def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-256x256", output_file='model.pth', num_workers=0):
+import time
+
+def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-256x256", output_file='model.pth', num_workers=0, debug=False):
 
     print("Loading dataset")
     # Full ImageNet Dataset 256x256
@@ -51,7 +53,7 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
     # Loss
     loss_fn = nn.CrossEntropyLoss()
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, betas=(0.9, 0.999), weight_decay=0.1)
     scaler = torch.amp.GradScaler(device=device)
 
     # Progress Bar
@@ -72,6 +74,9 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
         model.train()
 
         for data in training_loader:
+            if debug:
+                start_batch_time = time.time()
+            
             images, labels = preprocess(data)
 
             images = images.to(device)
@@ -90,6 +95,9 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
             # Update the model
             scaler.step(optimizer)
             scaler.update()
+
+            if debug:
+                print(f"Batch loss: {loss.item()}, Time: {time.time() - start_batch_time}")
 
             running_loss += loss.item()
 
@@ -124,4 +132,4 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
     writer.flush()
 
 if __name__ == "__main__":
-    train(model='base', batch_size=32, epochs=1)
+    train(model='base', batch_size=32, epochs=1, debug=True)
