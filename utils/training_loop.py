@@ -121,6 +121,7 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
             # Step scheduler
             scheduler.step()
             writer.add_scalar("LR", scheduler.get_last_lr(), i+epoch)
+            writer.flush()
 
             if debug:
                 print(scheduler.get_last_lr())
