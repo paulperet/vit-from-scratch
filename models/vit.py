@@ -12,10 +12,10 @@ class ViT(nn.Module):
         self.linear_projection = nn.Linear(patch_size, d_model)
 
         # Learnable positional embeddings (fixed number of tokens for 256x256 images)
-        self.positional_embeddings = nn.Parameter(data=torch.randn(256, d_model))
+        self.positional_embeddings = nn.Parameter(data=torch.randn(256, d_model) * 0.01)
 
         # Class embedding
-        self.class_embedding = nn.Parameter(data=torch.randn(d_model))
+        self.class_embedding = nn.Parameter(data=torch.randn(d_model) * 0.01)
 
         # Transformer blocks
         self.transformer_blocks = nn.ModuleList(
@@ -39,7 +39,6 @@ class ViT(nn.Module):
 
         for layer in range(len(self.transformer_blocks)):
             y = self.transformer_blocks[layer](y)
-
         return self.prediction_head(y[:, 0])
 
     @classmethod

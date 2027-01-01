@@ -29,10 +29,13 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
 
     if torch.cuda.is_available():
         device = "cuda"
+        dtype = torch.float16
     elif torch.backends.mps.is_available():
         device = "mps"
+        dtype = torch.bfloat16
     else:
         device = "cpu"
+        dtype = torch.float16
 
     print(f"Device selected: {device}")
 
@@ -85,7 +88,8 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
             # Zero gradients
             optimizer.zero_grad()
 
-            with torch.amp.autocast(device_type=device, dtype=torch.float16):
+            # Seems like dtype=float16 is unstable on mps, use bfloat16 instead
+            with torch.amp.autocast(device_type=device, dtype=dtype):
                 # Get direction from vector field at time t
                 outputs = model(images)
                 loss = loss_fn(outputs, labels)

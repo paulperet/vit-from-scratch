@@ -34,12 +34,12 @@ class MultiHeadAttention(nn.Module):
         self.d_v = int(d_model / n_heads)
         self.n_heads = n_heads
 
-        self.w_queries = nn.Parameter(torch.randn(n_heads, d_model, self.d_q))
-        self.w_queries_bias = nn.Parameter(torch.randn(n_heads, self.d_q))
-        self.w_keys = nn.Parameter(torch.randn(n_heads, d_model, self.d_k))
-        self.w_keys_bias = nn.Parameter(torch.randn(n_heads, self.d_k))
-        self.w_values = nn.Parameter(torch.randn(n_heads, d_model, self.d_v))
-        self.w_values_bias = nn.Parameter(torch.randn(n_heads, self.d_v))
+        self.w_queries = nn.Parameter(torch.randn(n_heads, d_model, self.d_q) * 0.01)
+        self.w_queries_bias = nn.Parameter(torch.randn(n_heads, self.d_q) * 0.01)
+        self.w_keys = nn.Parameter(torch.randn(n_heads, d_model, self.d_k) * 0.01)
+        self.w_keys_bias = nn.Parameter(torch.randn(n_heads, self.d_k) * 0.01)
+        self.w_values = nn.Parameter(torch.randn(n_heads, d_model, self.d_v) * 0.01)
+        self.w_values_bias = nn.Parameter(torch.randn(n_heads, self.d_v) * 0.01)
 
         self.w_o = nn.Linear(n_heads*self.d_k, d_model)
 
