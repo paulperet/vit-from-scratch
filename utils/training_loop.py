@@ -22,6 +22,7 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
     val_set = load_dataset(dataset_name, split="validation").with_transform(transform)
 
     print(f"Dataset size: {len(train_set) + len(val_set)}, Train: {len(train_set)}, Val: {len(val_set)}, Number of workers: {num_workers}")
+    print(f"Batch size: {batch_size}, Accumulation: {accumulation}, Effective batch size: {batch_size * accumulation}")
 
     # Data loaders
     training_loader = torch.utils.data.DataLoader(train_set, batch_size=batch_size, shuffle=True, num_workers=num_workers)
@@ -103,9 +104,6 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
             images = images.to(device)
             labels = labels.to(device)
 
-            # Zero gradients
-            optimizer.zero_grad()
-
             # Seems like dtype=float16 is unstable on mps, use bfloat16 instead
             with torch.amp.autocast(device_type=device, dtype=dtype):
                 # Get direction from vector field at time t
@@ -115,15 +113,21 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
             scaler.scale(loss).backward()
 
             # Update the model
-            scaler.step(optimizer)
-            scaler.update()
+            if (i + 1) % accumulation == 0:
+                scaler.step(optimizer)
+                scaler.update()
+
+                # Zero gradients
+                optimizer.zero_grad()
+
+                if debug:
+                    print(f"Batch loss: {loss.item()}, Time: {time.time() - start_batch_time}")
 
             # Step scheduler
             scheduler.step()
 
             if debug:
-                print(scheduler.get_last_lr())
-                print(f"Batch loss: {loss.item()}, Time: {time.time() - start_batch_time}")
+                print(scheduler.get_last_lr()[-1])
 
             running_loss += loss.item()
 
@@ -163,4 +167,4 @@ def train(model, batch_size, epochs, dataset_name="benjamin-paine/imagenet-1k-25
     writer.flush()
 
 if __name__ == "__main__":
-    train(model='base', batch_size=32, epochs=1, debug=True)
+    train(model='base', batch_size=32, epochs=1, debug=True, accumulation=128)
